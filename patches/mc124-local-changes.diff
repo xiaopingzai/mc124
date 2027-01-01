@@ -3548,22 +3548,26 @@ index 7277524..675775d 100644
 +§3You are the player.
 +
 +§2Wake up.
-diff --git a/settings.gradle.kts b/settings.gradle.kts
-index 50b920b..327f95b 100644
---- a/settings.gradle.kts
-+++ b/settings.gradle.kts
-@@ -18,4 +18,4 @@ pluginManagement {
- rootProject.name = "eaglercraft-workspace"
- 
- include("target_teavm_javascript")
--include("target_teavm_wasm_gc")
-\ No newline at end of file
-+// include("target_teavm_wasm_gc") // 临时禁用：WASM fork 依赖下载超时，JS 版已满足交付
-\ No newline at end of file
 diff --git a/src/game/java/net/minecraft/client/Minecraft.java b/src/game/java/net/minecraft/client/Minecraft.java
-index a4dcb38..04e7323 100644
+index a4dcb38..836fde3 100644
 --- a/src/game/java/net/minecraft/client/Minecraft.java
 +++ b/src/game/java/net/minecraft/client/Minecraft.java
+@@ -56,6 +56,7 @@ import net.minecraft.src.NetClientHandler;
+ import net.minecraft.src.OpenGlHelper;
+ import net.minecraft.src.Packet3Chat;
+ import net.minecraft.src.PlayerController;
++import net.minecraft.src.PlayerControllerCreative;
+ import net.minecraft.src.RenderBlocks;
+ import net.minecraft.src.RenderEngine;
+ import net.minecraft.src.RenderGlobal;
+@@ -161,7 +162,6 @@ public class Minecraft implements Runnable {
+ 
+ 	public Minecraft() {
+ 		StatList.func_27360_a();
+-		Packet3Chat.field_52010_b = Short.MAX_VALUE;
+ 		this.displayWidth = Display.getWidth();
+ 		this.displayHeight = Display.getHeight();
+ 
 @@ -201,7 +201,7 @@ public class Minecraft implements Runnable {
  	}
  
@@ -3573,7 +3577,58 @@ index a4dcb38..04e7323 100644
  		System.out.println("LWJGL Version: " + EagRuntime.getVersion());
  
  		OpenGlHelper.initializeTextures();
-@@ -1456,7 +1456,7 @@ public class Minecraft implements Runnable {
+@@ -1412,21 +1412,18 @@ public class Minecraft implements Runnable {
+ 
+ 	private void clickMiddleMouseButton() {
+ 		if (this.objectMouseOver != null) {
+-			boolean var1 = this.thePlayer.capabilities.isCreativeMode;
+ 			int var2 = this.theWorld.getBlockId(this.objectMouseOver.blockX, this.objectMouseOver.blockY,
+ 					this.objectMouseOver.blockZ);
+-			if (!var1) {
+-				if (var2 == Block.grass.blockID) {
+-					var2 = Block.dirt.blockID;
+-				}
++			if (var2 == Block.grass.blockID) {
++				var2 = Block.dirt.blockID;
++			}
+ 
+-				if (var2 == Block.stairDouble.blockID) {
+-					var2 = Block.stairSingle.blockID;
+-				}
++			if (var2 == Block.stairDouble.blockID) {
++				var2 = Block.stairSingle.blockID;
++			}
+ 
+-				if (var2 == Block.bedrock.blockID) {
+-					var2 = Block.stone.blockID;
+-				}
++			if (var2 == Block.bedrock.blockID) {
++				var2 = Block.stone.blockID;
+ 			}
+ 
+ 			int var3 = 0;
+@@ -1437,26 +1434,14 @@ public class Minecraft implements Runnable {
+ 				var4 = true;
+ 			}
+ 
+-			if (Item.itemsList[var2] != null && Item.itemsList[var2] instanceof ItemBlock) {
+-				Block var5 = Block.blocksList[var2];
+-				int var6 = var5.idDropped(var3, this.thePlayer.worldObj.rand, 0);
+-				if (var6 > 0) {
+-					var2 = var6;
+-				}
+-			}
+-
+-			this.thePlayer.inventory.setCurrentItem(var2, var3, var4, var1);
+-			if (var1) {
+-				int var7 = this.thePlayer.inventorySlots.inventorySlots.size() - 9 + this.thePlayer.inventory.currentItem;
+-				this.playerController
+-						.sendSlotPacket(this.thePlayer.inventory.getStackInSlot(this.thePlayer.inventory.currentItem), var7);
+-			}
++			this.thePlayer.inventory.setCurrentItem(var2, var3, var4,
++					this.playerController instanceof PlayerControllerCreative);
+ 		}
+ 
  	}
  
  	public static String func_52003_C() {
@@ -3582,6 +3637,174 @@ index a4dcb38..04e7323 100644
  	}
  
  	public static void func_52004_D() {
+diff --git a/src/game/java/net/minecraft/src/BlockTNT.java b/src/game/java/net/minecraft/src/BlockTNT.java
+index 4a30378..e6faf82 100644
+--- a/src/game/java/net/minecraft/src/BlockTNT.java
++++ b/src/game/java/net/minecraft/src/BlockTNT.java
+@@ -58,18 +58,11 @@ public class BlockTNT extends Block {
+ 	}
+ 
+ 	public void onBlockClicked(World var1, int var2, int var3, int var4, EntityPlayer var5) {
+-		super.onBlockClicked(var1, var2, var3, var4, var5);
+-	}
+-
+-	public boolean blockActivated(World var1, int var2, int var3, int var4, EntityPlayer var5) {
+ 		if (var5.getCurrentEquippedItem() != null
+ 				&& var5.getCurrentEquippedItem().itemID == Item.flintAndSteel.shiftedIndex) {
+-			this.onBlockDestroyedByPlayer(var1, var2, var3, var4, 1);
+-			var1.setBlockWithNotify(var2, var3, var4, 0);
+-			return true;
+-		} else {
+-			return super.blockActivated(var1, var2, var3, var4, var5);
++			var1.setBlockMetadata(var2, var3, var4, 1);
+ 		}
++		super.onBlockClicked(var1, var2, var3, var4, var5);
+ 	}
+ 
+ 	protected ItemStack createStackedBlock(int var1) {
+diff --git a/src/game/java/net/minecraft/src/ChatClickData.java b/src/game/java/net/minecraft/src/ChatClickData.java
+index ae54e83..6d881ee 100644
+--- a/src/game/java/net/minecraft/src/ChatClickData.java
++++ b/src/game/java/net/minecraft/src/ChatClickData.java
+@@ -8,7 +8,7 @@ import java.util.regex.Matcher;
+ import java.util.regex.Pattern;
+ 
+ public class ChatClickData {
+-	public static final Pattern field_50097_a = Pattern.compile("^(?:(https?)://)?([-\\w_\\.]{2,}\\.[a-z]{2,3})(/\\S*)?$");
++	public static final Pattern field_50097_a = Pattern.compile("^(?:(https?)://)?([\\w-_\\.]{2,}\\.[a-z]{2,3})(/\\S+)?$");
+ 	private final FontRenderer field_50095_b;
+ 	private final ChatLine field_50096_c;
+ 	private final int field_50093_d;
+@@ -30,25 +30,21 @@ public class ChatClickData {
+ 	}
+ 
+ 	public URI func_50089_b() {
+-		String var1 = this.func_50088_a();
+-		if(var1 == null) {
++		URI var1 = null;
++		String var2 = this.func_50088_a();
++		if(var2 == null) {
+ 			return null;
+ 		} else {
+-			Matcher var2 = field_50097_a.matcher(var1);
+-			if(var2.matches()) {
++			Matcher var3 = field_50097_a.matcher(var2);
++			if(var3.matches()) {
+ 				try {
+-					String var3 = var2.group(0);
+-					if(var2.group(1) == null) {
+-						var3 = "http://" + var3;
+-					}
+-
+-					return new URI(var3);
++					var1 = new URI(var3.group(0));
+ 				} catch (URISyntaxException var4) {
+ 					Logger.getLogger("Minecraft").log(Level.SEVERE, "Couldn\'t create URI from chat", var4);
+ 				}
+ 			}
+ 
+-			return null;
++			return var1;
+ 		}
+ 	}
+ 
+@@ -63,7 +59,6 @@ public class ChatClickData {
+ 			var2 = this.field_50096_c.message.length();
+ 		}
+ 
+-		FontRenderer var10000 = this.field_50095_b;
+-		return FontRenderer.func_52014_d(this.field_50096_c.message.substring(var1, var2));
++		return this.field_50096_c.message.substring(var1, var2);
+ 	}
+ }
+diff --git a/src/game/java/net/minecraft/src/ContainerFurnace.java b/src/game/java/net/minecraft/src/ContainerFurnace.java
+index f747404..8fac816 100644
+--- a/src/game/java/net/minecraft/src/ContainerFurnace.java
++++ b/src/game/java/net/minecraft/src/ContainerFurnace.java
+@@ -79,20 +79,12 @@ public class ContainerFurnace extends Container {
+ 				}
+ 
+ 				var3.func_48433_a(var4, var2);
+-			} else if(var1 != 1 && var1 != 0) {
+-				if(FurnaceRecipes.smelting().getSmeltingResult(var4.getItem().shiftedIndex) != null) {
+-					if(!this.mergeItemStack(var4, 0, 1, false)) {
+-						return null;
+-					}
+-				} else if(TileEntityFurnace.func_52005_b(var4)) {
+-					if(!this.mergeItemStack(var4, 1, 2, false)) {
+-						return null;
+-					}
+-				} else if(var1 >= 3 && var1 < 30) {
+-					if(!this.mergeItemStack(var4, 30, 39, false)) {
+-						return null;
+-					}
+-				} else if(var1 >= 30 && var1 < 39 && !this.mergeItemStack(var4, 3, 30, false)) {
++			} else if(var1 >= 3 && var1 < 30) {
++				if(!this.mergeItemStack(var4, 30, 39, false)) {
++					return null;
++				}
++			} else if(var1 >= 30 && var1 < 39) {
++				if(!this.mergeItemStack(var4, 3, 30, false)) {
+ 					return null;
+ 				}
+ 			} else if(!this.mergeItemStack(var4, 3, 39, false)) {
+diff --git a/src/game/java/net/minecraft/src/EntityAIOcelotSit.java b/src/game/java/net/minecraft/src/EntityAIOcelotSit.java
+index 0194ee5..eee543d 100644
+--- a/src/game/java/net/minecraft/src/EntityAIOcelotSit.java
++++ b/src/game/java/net/minecraft/src/EntityAIOcelotSit.java
+@@ -4,7 +4,6 @@ public class EntityAIOcelotSit extends EntityAIBase {
+ 	private final EntityOcelot field_50085_a;
+ 	private final float field_50083_b;
+ 	private int field_50084_c = 0;
+-	private int field_52011_h = 0;
+ 	private int field_50081_d = 0;
+ 	private int field_50082_e = 0;
+ 	private int field_50079_f = 0;
+@@ -17,18 +16,17 @@ public class EntityAIOcelotSit extends EntityAIBase {
+ 	}
+ 
+ 	public boolean shouldExecute() {
+-		return this.field_50085_a.isTamed() && !this.field_50085_a.isSitting() && this.field_50085_a.getRNG().nextDouble() <= (double)0.0065F && this.func_50077_h();
++		return this.field_50085_a.getRNG().nextDouble() <= (double)0.0135F && this.func_50077_h();
+ 	}
+ 
+ 	public boolean continueExecuting() {
+-		return this.field_50084_c <= this.field_50081_d && this.field_52011_h <= 60 && this.func_50078_a(this.field_50085_a.worldObj, this.field_50082_e, this.field_50079_f, this.field_50080_g);
++		return this.field_50084_c <= this.field_50081_d && this.func_50078_a(this.field_50085_a.worldObj, this.field_50082_e, this.field_50079_f, this.field_50080_g);
+ 	}
+ 
+ 	public void startExecuting() {
+ 		this.field_50085_a.getNavigator().func_48666_a((double)((float)this.field_50082_e) + 0.5D, (double)(this.field_50079_f + 1), (double)((float)this.field_50080_g) + 0.5D, this.field_50083_b);
+ 		this.field_50084_c = 0;
+-		this.field_52011_h = 0;
+-		this.field_50081_d = this.field_50085_a.getRNG().nextInt(this.field_50085_a.getRNG().nextInt(1200) + 1200) + 1200;
++		this.field_50081_d = this.field_50085_a.getRNG().nextInt(this.field_50085_a.getRNG().nextInt(2400) + 2400) + 2400;
+ 		this.field_50085_a.func_50008_ai().func_48407_a(false);
+ 	}
+ 
+@@ -42,11 +40,8 @@ public class EntityAIOcelotSit extends EntityAIBase {
+ 		if(this.field_50085_a.getDistanceSq((double)this.field_50082_e, (double)(this.field_50079_f + 1), (double)this.field_50080_g) > 1.0D) {
+ 			this.field_50085_a.func_48140_f(false);
+ 			this.field_50085_a.getNavigator().func_48666_a((double)((float)this.field_50082_e) + 0.5D, (double)(this.field_50079_f + 1), (double)((float)this.field_50080_g) + 0.5D, this.field_50083_b);
+-			++this.field_52011_h;
+ 		} else if(!this.field_50085_a.isSitting()) {
+ 			this.field_50085_a.func_48140_f(true);
+-		} else {
+-			--this.field_52011_h;
+ 		}
+ 
+ 	}
+@@ -55,8 +50,8 @@ public class EntityAIOcelotSit extends EntityAIBase {
+ 		int var1 = (int)this.field_50085_a.posY;
+ 		double var2 = (double)Integer.MAX_VALUE;
+ 
+-		for(int var4 = (int)this.field_50085_a.posX - 8; (double)var4 < this.field_50085_a.posX + 8.0D; ++var4) {
+-			for(int var5 = (int)this.field_50085_a.posZ - 8; (double)var5 < this.field_50085_a.posZ + 8.0D; ++var5) {
++		for(int var4 = (int)this.field_50085_a.posX - 7; (double)var4 < this.field_50085_a.posX + 7.0D; ++var4) {
++			for(int var5 = (int)this.field_50085_a.posZ - 7; (double)var5 < this.field_50085_a.posZ + 7.0D; ++var5) {
+ 				if(this.func_50078_a(this.field_50085_a.worldObj, var4, var1, var5) && this.field_50085_a.worldObj.isAirBlock(var4, var1 + 1, var5)) {
+ 					double var6 = this.field_50085_a.getDistanceSq((double)var4, (double)var1, (double)var5);
+ 					if(var6 < var2) {
 diff --git a/src/game/java/net/minecraft/src/EntityMooshroom.java b/src/game/java/net/minecraft/src/EntityMooshroom.java
 index a87ab69..3ec0ba1 100644
 --- a/src/game/java/net/minecraft/src/EntityMooshroom.java
@@ -3619,6 +3842,19 @@ index 415a000..1b7465e 100644
  		this.tasks.addTask(7, new EntityAILeapAtTarget(this, 0.3F));
  		this.tasks.addTask(8, new EntityAIOcelotAttack(this));
  		this.tasks.addTask(9, new EntityAIMate(this, 0.23F));
+diff --git a/src/game/java/net/minecraft/src/EntityPlayerSP.java b/src/game/java/net/minecraft/src/EntityPlayerSP.java
+index 0605a18..5cd4198 100644
+--- a/src/game/java/net/minecraft/src/EntityPlayerSP.java
++++ b/src/game/java/net/minecraft/src/EntityPlayerSP.java
+@@ -127,7 +127,7 @@ public class EntityPlayerSP extends EntityPlayer {
+ 			var1 = this.movementInput.jump;
+ 			float var2 = 0.8F;
+ 			boolean var3 = this.movementInput.moveForward >= var2;
+-			this.movementInput.func_52013_a();
++			this.movementInput.func_52013_a(this);
+ 			if(this.isUsingItem()) {
+ 				this.movementInput.moveStrafe *= 0.2F;
+ 				this.movementInput.moveForward *= 0.2F;
 diff --git a/src/game/java/net/minecraft/src/EntityWolf.java b/src/game/java/net/minecraft/src/EntityWolf.java
 index 9175c8f..73114f8 100644
 --- a/src/game/java/net/minecraft/src/EntityWolf.java
@@ -3645,6 +3881,28 @@ index 9175c8f..73114f8 100644
  
  					this.heal(var3.getHealAmount());
  					if (var2.stackSize <= 0) {
+diff --git a/src/game/java/net/minecraft/src/FontRenderer.java b/src/game/java/net/minecraft/src/FontRenderer.java
+index de0c47f..a2db255 100644
+--- a/src/game/java/net/minecraft/src/FontRenderer.java
++++ b/src/game/java/net/minecraft/src/FontRenderer.java
+@@ -1,15 +1,7 @@
+ package net.minecraft.src;
+ 
+-import java.util.regex.Pattern;
+-
+ public class FontRenderer extends net.peyton.eagler.minecraft.FontRenderer {
+-	private static final Pattern field_52015_r = Pattern.compile("(?i)\\u00A7[0-9A-FK-OR]");
+-
+ 	public FontRenderer(GameSettings var0, String var1, RenderEngine var2, boolean var3) {
+ 		super(var0, var1, var2, var3);
+ 	}
+-
+-	public static String func_52014_d(String var0) {
+-		return field_52015_r.matcher(var0).replaceAll("");
+-	}
+-}
+\ No newline at end of file
++}
 diff --git a/src/game/java/net/minecraft/src/GameSettings.java b/src/game/java/net/minecraft/src/GameSettings.java
 index e0f22ca..fd935a6 100644
 --- a/src/game/java/net/minecraft/src/GameSettings.java
@@ -3682,6 +3940,19 @@ index e0f22ca..fd935a6 100644
  	public GameSettings(Minecraft var1, VFile2 var2) {
  		this.mc = var1;
  		this.optionsFile = new VFile2(var2, "options.txt");
+diff --git a/src/game/java/net/minecraft/src/GuiCreateWorld.java b/src/game/java/net/minecraft/src/GuiCreateWorld.java
+index 7c28336..968cd16 100644
+--- a/src/game/java/net/minecraft/src/GuiCreateWorld.java
++++ b/src/game/java/net/minecraft/src/GuiCreateWorld.java
+@@ -209,7 +209,7 @@ public class GuiCreateWorld extends GuiScreen {
+ 			this.seed = this.textboxSeed.getText();
+ 		}
+ 
+-		if (var1 == 13) {
++		if(var1 == 13 || var2 == 28) {
+ 			this.actionPerformed((GuiButton) this.controlList.get(0));
+ 		}
+ 
 diff --git a/src/game/java/net/minecraft/src/GuiIngame.java b/src/game/java/net/minecraft/src/GuiIngame.java
 index 88b828a..954ce35 100644
 --- a/src/game/java/net/minecraft/src/GuiIngame.java
@@ -3714,6 +3985,19 @@ index baa3c38..159c529 100644
  		super.drawScreen(var1, var2, var3);
  	}
  
+diff --git a/src/game/java/net/minecraft/src/GuiMultiplayer.java b/src/game/java/net/minecraft/src/GuiMultiplayer.java
+index e5688f9..580981d 100644
+--- a/src/game/java/net/minecraft/src/GuiMultiplayer.java
++++ b/src/game/java/net/minecraft/src/GuiMultiplayer.java
+@@ -212,7 +212,7 @@ public class GuiMultiplayer extends GuiScreen {
+ 	}
+ 
+ 	protected void keyTyped(char var1, int var2) {
+-		if(var1 == 13) {
++		if(var1 == 13 || var2 == 28) {
+ 			this.actionPerformed((GuiButton)this.controlList.get(2));
+ 		}
+ 
 diff --git a/src/game/java/net/minecraft/src/GuiOptions.java b/src/game/java/net/minecraft/src/GuiOptions.java
 index 1c89140..954a0a9 100644
 --- a/src/game/java/net/minecraft/src/GuiOptions.java
@@ -3726,6 +4010,185 @@ index 1c89140..954a0a9 100644
  			this.controlList.add(opt);
  			++var2;
  		}
+diff --git a/src/game/java/net/minecraft/src/GuiRenameWorld.java b/src/game/java/net/minecraft/src/GuiRenameWorld.java
+index 77d1f15..4026191 100644
+--- a/src/game/java/net/minecraft/src/GuiRenameWorld.java
++++ b/src/game/java/net/minecraft/src/GuiRenameWorld.java
+@@ -50,7 +50,7 @@ public class GuiRenameWorld extends GuiScreen {
+ 	protected void keyTyped(char var1, int var2) {
+ 		this.theGuiTextField.func_50037_a(var1, var2);
+ 		((GuiButton)this.controlList.get(0)).enabled = this.theGuiTextField.getText().trim().length() > 0;
+-		if(var1 == 13) {
++		if(var1 == 13 || var2 == 28) {
+ 			this.actionPerformed((GuiButton)this.controlList.get(0));
+ 		}
+ 
+diff --git a/src/game/java/net/minecraft/src/GuiScreenAddServer.java b/src/game/java/net/minecraft/src/GuiScreenAddServer.java
+index c25da69..d1eef29 100644
+--- a/src/game/java/net/minecraft/src/GuiScreenAddServer.java
++++ b/src/game/java/net/minecraft/src/GuiScreenAddServer.java
+@@ -84,7 +84,7 @@ public class GuiScreenAddServer extends GuiScreen {
+ 			}
+ 		}
+ 
+-		if(var1 == 13) {
++		if(var1 == 13 || var2 == 28) {
+ 			this.actionPerformed((GuiButton)this.controlList.get(0));
+ 		}
+ 
+diff --git a/src/game/java/net/minecraft/src/GuiScreenServerList.java b/src/game/java/net/minecraft/src/GuiScreenServerList.java
+index 501e19d..cc44fa3 100644
+--- a/src/game/java/net/minecraft/src/GuiScreenServerList.java
++++ b/src/game/java/net/minecraft/src/GuiScreenServerList.java
+@@ -3,7 +3,6 @@ package net.minecraft.src;
+ import org.lwjgl.input.Keyboard;
+ 
+ public class GuiScreenServerList extends GuiScreen {
+-	private static String field_52009_d = "";
+ 	private final GuiScreen guiScreen;
+ 	private final ServerNBTStorage serverListStorage;
+ 	private GuiTextField serverTextField;
+@@ -26,13 +25,12 @@ public class GuiScreenServerList extends GuiScreen {
+ 		this.serverTextField = new GuiTextField(this.fontRenderer, this.width / 2 - 100, 116, 200, 20);
+ 		this.serverTextField.setMaxStringLength(128);
+ 		this.serverTextField.func_50033_b(true);
+-		this.serverTextField.setText(field_52009_d);
++		this.serverTextField.setText(this.serverListStorage.host);
+ 		((GuiButton)this.controlList.get(0)).enabled = this.serverTextField.getText().length() > 0 && this.serverTextField.getText().split(":").length > 0;
+ 	}
+ 
+ 	public void onGuiClosed() {
+ 		Keyboard.enableRepeatEvents(false);
+-		field_52009_d = this.serverTextField.getText();
+ 	}
+ 
+ 	protected void actionPerformed(GuiButton var1) {
+@@ -49,7 +47,7 @@ public class GuiScreenServerList extends GuiScreen {
+ 
+ 	protected void keyTyped(char var1, int var2) {
+ 		this.serverTextField.func_50037_a(var1, var2);
+-		if(var1 == 28) {
++		if(var1 == '\r' || var2 == 28) {
+ 			this.actionPerformed((GuiButton)this.controlList.get(0));
+ 		}
+ 
+diff --git a/src/game/java/net/minecraft/src/InventoryPlayer.java b/src/game/java/net/minecraft/src/InventoryPlayer.java
+index 789041a..824f8ec 100644
+--- a/src/game/java/net/minecraft/src/InventoryPlayer.java
++++ b/src/game/java/net/minecraft/src/InventoryPlayer.java
+@@ -68,15 +68,6 @@ public class InventoryPlayer implements IInventory {
+ 		if(var7 >= 0 && var7 < 9) {
+ 			this.currentItem = var7;
+ 		} else {
+-			if(var4 && var1 > 0) {
+-				int var6 = this.getFirstEmptyStack();
+-				if(var6 >= 0 && var6 < 9) {
+-					this.currentItem = var6;
+-				}
+-
+-				this.func_52006_a(Item.itemsList[var1], var2);
+-			}
+-
+ 		}
+ 	}
+ 
+@@ -98,18 +89,6 @@ public class InventoryPlayer implements IInventory {
+ 
+ 	}
+ 
+-	public void func_52006_a(Item var1, int var2) {
+-		if(var1 != null) {
+-			int var3 = this.getInventorySlotContainItemAndDamage(var1.shiftedIndex, var2);
+-			if(var3 >= 0) {
+-				this.mainInventory[var3] = this.mainInventory[this.currentItem];
+-			}
+-
+-			this.mainInventory[this.currentItem] = new ItemStack(Item.itemsList[var1.shiftedIndex], 1, var2);
+-		}
+-
+-	}
+-
+ 	private int storePartialItemStack(ItemStack var1) {
+ 		int var2 = var1.itemID;
+ 		int var3 = var1.stackSize;
+diff --git a/src/game/java/net/minecraft/src/MovementInput.java b/src/game/java/net/minecraft/src/MovementInput.java
+index 2afa333..ca6c0f6 100644
+--- a/src/game/java/net/minecraft/src/MovementInput.java
++++ b/src/game/java/net/minecraft/src/MovementInput.java
+@@ -6,6 +6,6 @@ public class MovementInput {
+ 	public boolean jump = false;
+ 	public boolean sneak = false;
+ 
+-	public void func_52013_a() {
++	public void func_52013_a(EntityPlayer var1) {
+ 	}
+ }
+diff --git a/src/game/java/net/minecraft/src/MovementInputFromOptions.java b/src/game/java/net/minecraft/src/MovementInputFromOptions.java
+index 44ad2b4..a78d284 100644
+--- a/src/game/java/net/minecraft/src/MovementInputFromOptions.java
++++ b/src/game/java/net/minecraft/src/MovementInputFromOptions.java
+@@ -7,7 +7,7 @@ public class MovementInputFromOptions extends MovementInput {
+ 		this.gameSettings = var1;
+ 	}
+ 
+-	public void func_52013_a() {
++	public void func_52013_a(EntityPlayer var1) {
+ 		this.moveStrafe = 0.0F;
+ 		this.moveForward = 0.0F;
+ 		if(this.gameSettings.keyBindForward.pressed) {
+diff --git a/src/game/java/net/minecraft/src/TileEntityFurnace.java b/src/game/java/net/minecraft/src/TileEntityFurnace.java
+index 1a42b32..4ba5def 100644
+--- a/src/game/java/net/minecraft/src/TileEntityFurnace.java
++++ b/src/game/java/net/minecraft/src/TileEntityFurnace.java
+@@ -182,7 +182,7 @@ public class TileEntityFurnace extends TileEntity implements IInventory {
+ 		}
+ 	}
+ 
+-	public static int getItemBurnTime(ItemStack var0) {
++	private int getItemBurnTime(ItemStack var0) {
+ 		if(var0 == null) {
+ 			return 0;
+ 		} else {
+@@ -191,9 +191,6 @@ public class TileEntityFurnace extends TileEntity implements IInventory {
+ 		}
+ 	}
+ 
+-	public static boolean func_52005_b(ItemStack var0) {
+-		return getItemBurnTime(var0) > 0;
+-	}
+ 
+ 	public boolean isUseableByPlayer(EntityPlayer var1) {
+ 		return this.worldObj.getBlockTileEntity(this.xCoord, this.yCoord, this.zCoord) != this ? false : var1.getDistanceSq((double)this.xCoord + 0.5D, (double)this.yCoord + 0.5D, (double)this.zCoord + 0.5D) <= 64.0D;
+diff --git a/src/game/java/net/minecraft/src/Village.java b/src/game/java/net/minecraft/src/Village.java
+index d43a5b9..4e51391 100644
+--- a/src/game/java/net/minecraft/src/Village.java
++++ b/src/game/java/net/minecraft/src/Village.java
+@@ -288,7 +288,7 @@ public class Village {
+ 				var4 = (VillageDoorInfo)var3.next();
+ 			}
+ 
+-			this.villageRadius = Math.max(32, (int)Math.sqrt((double)var2) + 1);
++			this.villageRadius = Math.max(32, (int)Math.sqrt((double)var2));
+ 		}
+ 	}
+ }
+diff --git a/src/game/java/net/minecraft/src/WorldClient.java b/src/game/java/net/minecraft/src/WorldClient.java
+index 2419189..25d266b 100644
+--- a/src/game/java/net/minecraft/src/WorldClient.java
++++ b/src/game/java/net/minecraft/src/WorldClient.java
+@@ -129,11 +129,7 @@ public class WorldClient extends World {
+ 	protected void releaseEntitySkin(Entity var1) {
+ 		super.releaseEntitySkin(var1);
+ 		if (this.entityList.contains(var1)) {
+-			if (var1.isEntityAlive()) {
+-				this.entitySpawnQueue.add(var1);
+-			} else {
+-				this.entityList.remove(var1);
+-			}
++			this.entitySpawnQueue.add(var1);
+ 		}
+ 
+ 	}
 diff --git a/src/main/java/dev/colbster937/eaglercraft/EaglercraftVersion.java b/src/main/java/dev/colbster937/eaglercraft/EaglercraftVersion.java
 index 626961b..cb58047 100644
 --- a/src/main/java/dev/colbster937/eaglercraft/EaglercraftVersion.java

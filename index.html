@@ -12,7 +12,18 @@
 		<meta property="og:title" content="Minecraft 1.2.4 网页版 · by xiaopingzai" />
 		<meta property="og:description" content="Minecraft 1.2.4 网页版，移植作者 xiaopingzai" />
 		<link type="image/png" rel="shortcut icon" href="favicon.png" />
-		<script type="text/javascript" src="classes.js"></script>
+		<script type="text/javascript">
+(function(){try{
+  if(location.protocol === "file:") return;
+  var q = location.search || "";
+  if(/(?:^|[?&])js=1(?:&|$)/.test(q)) return;
+  var W = window.WebAssembly;
+  if(!W || typeof W.Suspending !== "function" || typeof W.promising !== "function") return;
+  if(typeof W.compileStreaming !== "function") return;
+  location.replace("wasm/" + q + location.hash);
+}catch(e){}})();
+</script>
+<script type="text/javascript" src="classes.js"></script>
 		<script type="text/javascript">
 			"use strict";
 			window.addEventListener("load", function() {
