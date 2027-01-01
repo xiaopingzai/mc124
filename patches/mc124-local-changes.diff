@@ -3549,10 +3549,10 @@ index 7277524..675775d 100644
 +
 +§2Wake up.
 diff --git a/src/game/java/net/minecraft/client/Minecraft.java b/src/game/java/net/minecraft/client/Minecraft.java
-index a4dcb38..836fde3 100644
+index a4dcb38..431e078 100644
 --- a/src/game/java/net/minecraft/client/Minecraft.java
 +++ b/src/game/java/net/minecraft/client/Minecraft.java
-@@ -56,6 +56,7 @@ import net.minecraft.src.NetClientHandler;
+@@ -56,11 +56,13 @@ import net.minecraft.src.NetClientHandler;
  import net.minecraft.src.OpenGlHelper;
  import net.minecraft.src.Packet3Chat;
  import net.minecraft.src.PlayerController;
@@ -3560,7 +3560,13 @@ index a4dcb38..836fde3 100644
  import net.minecraft.src.RenderBlocks;
  import net.minecraft.src.RenderEngine;
  import net.minecraft.src.RenderGlobal;
-@@ -161,7 +162,6 @@ public class Minecraft implements Runnable {
+ import net.minecraft.src.RenderManager;
+ import net.minecraft.src.ScaledResolution;
++import net.minecraft.src.TouchControls;
+ import net.minecraft.src.ScreenShotHelper;
+ import net.minecraft.src.Session;
+ import net.minecraft.src.SoundManager;
+@@ -161,7 +163,6 @@ public class Minecraft implements Runnable {
  
  	public Minecraft() {
  		StatList.func_27360_a();
@@ -3568,7 +3574,7 @@ index a4dcb38..836fde3 100644
  		this.displayWidth = Display.getWidth();
  		this.displayHeight = Display.getHeight();
  
-@@ -201,7 +201,7 @@ public class Minecraft implements Runnable {
+@@ -201,7 +202,7 @@ public class Minecraft implements Runnable {
  	}
  
  	public void startGame() throws LWJGLException {
@@ -3577,7 +3583,15 @@ index a4dcb38..836fde3 100644
  		System.out.println("LWJGL Version: " + EagRuntime.getVersion());
  
  		OpenGlHelper.initializeTextures();
-@@ -1412,21 +1412,18 @@ public class Minecraft implements Runnable {
+@@ -781,6 +782,7 @@ public class Minecraft implements Runnable {
+ 	}
+ 
+ 	public void runTick() {
++		TouchControls.tick(this);
+ 		if (this.rightClickDelayTimer > 0) {
+ 			--this.rightClickDelayTimer;
+ 		}
+@@ -1412,21 +1414,18 @@ public class Minecraft implements Runnable {
  
  	private void clickMiddleMouseButton() {
  		if (this.objectMouseOver != null) {
@@ -3607,7 +3621,7 @@ index a4dcb38..836fde3 100644
  			}
  
  			int var3 = 0;
-@@ -1437,26 +1434,14 @@ public class Minecraft implements Runnable {
+@@ -1437,26 +1436,14 @@ public class Minecraft implements Runnable {
  				var4 = true;
  			}
  
@@ -3855,6 +3869,18 @@ index 0605a18..5cd4198 100644
  			if(this.isUsingItem()) {
  				this.movementInput.moveStrafe *= 0.2F;
  				this.movementInput.moveForward *= 0.2F;
+diff --git a/src/game/java/net/minecraft/src/EntityRenderer.java b/src/game/java/net/minecraft/src/EntityRenderer.java
+index 8dd91eb..3870bf3 100644
+--- a/src/game/java/net/minecraft/src/EntityRenderer.java
++++ b/src/game/java/net/minecraft/src/EntityRenderer.java
+@@ -599,6 +599,7 @@ public class EntityRenderer {
+ 		}
+ 
+ 		if (this.mc.inGameHasFocus) {
++			TouchControls.updateLook(this.mc);
+ 			this.mc.mouseHelper.mouseXYChange();
+ 			float var2 = this.mc.gameSettings.mouseSensitivity * 0.6F + 0.2F;
+ 			float var3 = var2 * var2 * var2 * 8.0F;
 diff --git a/src/game/java/net/minecraft/src/EntityWolf.java b/src/game/java/net/minecraft/src/EntityWolf.java
 index 9175c8f..73114f8 100644
 --- a/src/game/java/net/minecraft/src/EntityWolf.java
@@ -3904,7 +3930,7 @@ index de0c47f..a2db255 100644
 \ No newline at end of file
 +}
 diff --git a/src/game/java/net/minecraft/src/GameSettings.java b/src/game/java/net/minecraft/src/GameSettings.java
-index e0f22ca..fd935a6 100644
+index e0f22ca..89dbac5 100644
 --- a/src/game/java/net/minecraft/src/GameSettings.java
 +++ b/src/game/java/net/minecraft/src/GameSettings.java
 @@ -57,7 +57,7 @@ public class GameSettings {
@@ -3916,7 +3942,7 @@ index e0f22ca..fd935a6 100644
  
  	public boolean showFramerate = true;
  	public boolean showCoords = true;
-@@ -66,6 +66,23 @@ public class GameSettings {
+@@ -66,9 +66,29 @@ public class GameSettings {
  	public boolean seenAck = false;
  	public boolean farlandsPatch = false;
  
@@ -3940,6 +3966,12 @@ index e0f22ca..fd935a6 100644
  	public GameSettings(Minecraft var1, VFile2 var2) {
  		this.mc = var1;
  		this.optionsFile = new VFile2(var2, "options.txt");
++		if(net.lax1dude.eaglercraft.TouchInput.supported && this.renderDistance < 2) {
++			this.renderDistance = 2;
++		}
+ 		this.loadOptions();
+ 	}
+ 
 diff --git a/src/game/java/net/minecraft/src/GuiCreateWorld.java b/src/game/java/net/minecraft/src/GuiCreateWorld.java
 index 7c28336..968cd16 100644
 --- a/src/game/java/net/minecraft/src/GuiCreateWorld.java
@@ -3954,7 +3986,7 @@ index 7c28336..968cd16 100644
  		}
  
 diff --git a/src/game/java/net/minecraft/src/GuiIngame.java b/src/game/java/net/minecraft/src/GuiIngame.java
-index 88b828a..954ce35 100644
+index 88b828a..3f2689c 100644
 --- a/src/game/java/net/minecraft/src/GuiIngame.java
 +++ b/src/game/java/net/minecraft/src/GuiIngame.java
 @@ -286,7 +286,7 @@ public class GuiIngame extends Gui {
@@ -3966,6 +3998,17 @@ index 88b828a..954ce35 100644
  			var8.drawStringWithShadow(this.mc.debugInfoRenders(), 2, 12, 16777215);
  			var8.drawStringWithShadow(this.mc.getEntityDebug(), 2, 22, 16777215);
  			var8.drawStringWithShadow(this.mc.debugInfoEntities(), 2, 32, 16777215);
+@@ -413,6 +413,10 @@ public class GuiIngame extends Gui {
+ 			}
+ 		}
+ 
++		if (!var2) {
++			TouchControls.drawOverlay(this.mc, var6, var7, var8);
++		}
++
+ 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+ 		GL11.glDisable(GL11.GL_LIGHTING);
+ 		GL11.glEnable(GL11.GL_ALPHA_TEST);
 diff --git a/src/game/java/net/minecraft/src/GuiMainMenu.java b/src/game/java/net/minecraft/src/GuiMainMenu.java
 index baa3c38..159c529 100644
 --- a/src/game/java/net/minecraft/src/GuiMainMenu.java
@@ -4220,10 +4263,239 @@ index be07b68..9a828c8 100644
  	public static EnumPlatformOS getPlatformOS() {
  		return operatingSystem;
  	}
+diff --git a/src/teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java b/src/teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
+index eca34b1..3ab0cd4 100644
+--- a/src/teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
++++ b/src/teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
+@@ -31,11 +31,13 @@ import org.teavm.jso.JSObject;
+ import org.teavm.jso.browser.Navigator;
+ import org.teavm.jso.browser.TimerHandler;
+ import org.teavm.jso.browser.Window;
++import org.teavm.jso.core.JSArrayReader;
+ import org.teavm.jso.core.JSNumber;
+ import org.teavm.jso.dom.css.CSSStyleDeclaration;
+ import org.teavm.jso.dom.events.Event;
+ import org.teavm.jso.dom.events.EventListener;
+ import org.teavm.jso.dom.events.KeyboardEvent;
++import org.teavm.jso.JSProperty;
+ import org.teavm.jso.dom.events.MouseEvent;
+ import org.teavm.jso.dom.events.WheelEvent;
+ import org.teavm.jso.dom.html.HTMLCanvasElement;
+@@ -46,6 +48,7 @@ import org.teavm.jso.dom.html.HTMLInputElement;
+ import org.teavm.jso.dom.html.TextRectangle;
+ 
+ import net.lax1dude.eaglercraft.KeyboardConstants;
++import net.lax1dude.eaglercraft.TouchInput;
+ import net.lax1dude.eaglercraft.internal.teavm.ClientMain;
+ import net.lax1dude.eaglercraft.internal.teavm.EarlyLoadScreen;
+ import net.lax1dude.eaglercraft.internal.teavm.InputEvent;
+@@ -67,6 +70,10 @@ public class PlatformInput {
+ 	private static EventListener<?> mousemove = null;
+ 	private static EventListener<?> mouseenter = null;
+ 	private static EventListener<?> mouseleave = null;
++	private static EventListener<?> touchstart = null;
++	private static EventListener<?> touchmove = null;
++	private static EventListener<?> touchend = null;
++	private static EventListener<?> touchcancel = null;
+ 	private static EventListener<?> keydown = null;
+ 	private static EventListener<?> keyup = null;
+ 	private static EventListener<?> wheel = null;
+@@ -331,6 +338,38 @@ public class PlatformInput {
+ 				isMouseOverWindow = false;
+ 			}
+ 		});
++		canvas.addEventListener("touchstart", touchstart = new EventListener<Event>() {
++			@Override
++			public void handleEvent(Event evt) {
++				evt.preventDefault();
++				evt.stopPropagation();
++				handleWindowFocus();
++				pushTouchEvent(evt, TouchInput.EVENT_DOWN);
++			}
++		});
++		canvas.addEventListener("touchmove", touchmove = new EventListener<Event>() {
++			@Override
++			public void handleEvent(Event evt) {
++				evt.preventDefault();
++				evt.stopPropagation();
++				pushTouchEvent(evt, TouchInput.EVENT_MOVE);
++			}
++		});
++		canvas.addEventListener("touchend", touchend = new EventListener<Event>() {
++			@Override
++			public void handleEvent(Event evt) {
++				evt.preventDefault();
++				evt.stopPropagation();
++				pushTouchEvent(evt, TouchInput.EVENT_UP);
++			}
++		});
++		canvas.addEventListener("touchcancel", touchcancel = new EventListener<Event>() {
++			@Override
++			public void handleEvent(Event evt) {
++				pushTouchEvent(evt, TouchInput.EVENT_UP);
++			}
++		});
++		TouchInput.supported = checkTouchDevice0();
+ 		win.addEventListener("keydown", keydown = new EventListener<KeyboardEvent>() {
+ 			@Override
+ 			public void handleEvent(KeyboardEvent evt) {
+@@ -530,6 +569,9 @@ public class PlatformInput {
+ 		} else {
+ 			isLikelyMobileBrowser = true;
+ 		}
++		if (isLikelyMobileBrowser) {
++			TouchInput.supported = true;
++		}
+ 
+ 		try {
+ 			fullscreenSupported = getSupportedFullScreen(win.getDocument());
+@@ -702,9 +744,15 @@ public class PlatformInput {
+ 		double r = getDevicePixelRatio(win);
+ 		if (r < 0.01)
+ 			r = 1.0;
+-		windowDPI = (float) r;
+ 		int w = parent.getClientWidth();
+ 		int h = parent.getClientHeight();
++		if (TouchInput.supported && w > 0 && h > 0) {
++			double budget = Math.sqrt(921600.0D / ((double) w * (double) h));
++			if (r > budget) {
++				r = budget > 1.0D ? budget : 1.0D;
++			}
++		}
++		windowDPI = (float) r;
+ 		int w2 = windowWidth = (int) (w * r);
+ 		int h2 = windowHeight = (int) (h * r);
+ 		if (PlatformRuntime.useVisualViewport) {
+@@ -1393,16 +1441,21 @@ public class PlatformInput {
+ 		mobilePressAnyKeyScreen = win.getDocument().createElement("div");
+ 		mobilePressAnyKeyScreen.getClassList().add("_eaglercraftX_mobile_press_any_key");
+ 		mobilePressAnyKeyScreen.setAttribute("style",
+-				"position:absolute;background-color:white;font-family:sans-serif;top:10%;left:10%;right:10%;bottom:10%;border:5px double black;padding:calc(5px + 7vh) 15px;text-align:center;font-size:20px;user-select:none;z-index:10;");
++				"position:absolute;background-color:white;font-family:sans-serif;top:3%;left:3%;right:3%;bottom:3%;border:3px double black;padding:6px 12px;text-align:center;font-size:14px;user-select:none;z-index:10;overflow:hidden;box-sizing:border-box;");
+ 		mobilePressAnyKeyScreen.setInnerHTML(
+-				"<h3 style=\"margin-block-start:0px;margin-block-end:0px;-webkit-margin-before:0px;-webkit-margin-after:0px;margin:20px 5px;\">Mobile Browser Detected</h3>"
+-						+ "<p style=\"margin-block-start:0px;margin-block-end:0px;-webkit-margin-before:0px;-webkit-margin-after:0px;margin:20px 5px;\">You must manually select an option below to continue</p>"
+-						+ "<p style=\"margin-block-start:0px;margin-block-end:0px;-webkit-margin-before:0px;-webkit-margin-after:0px;margin:20px 2px;\"><button style=\"font: 24px sans-serif;font-weight:bold;\" class=\"_eaglercraftX_mobile_launch_client\">Launch EaglercraftX</button></p>"
+-						+ "<p style=\"margin-block-start:0px;margin-block-end:0px;-webkit-margin-before:0px;-webkit-margin-after:0px;margin:25px 5px;\">(Tablets and phones with large screens work best)</p>");
++				"<h3 style=\"margin-block-start:0px;margin-block-end:0px;-webkit-margin-before:0px;-webkit-margin-after:0px;margin:6px 4px;font-size:20px;\">检测到手机 / 触屏设备<br><span style=\"font-size:13px;font-weight:normal;color:#555;\">Mobile Browser Detected</span></h3>"
++						+ "<p style=\"margin-block-start:0px;margin-block-end:0px;-webkit-margin-before:0px;-webkit-margin-after:0px;margin:8px 4px;\">点击下方按钮启动游戏（同时开启声音）</p>"
++						+ "<p style=\"margin-block-start:0px;margin-block-end:0px;-webkit-margin-before:0px;-webkit-margin-after:0px;margin:8px 2px;\"><button style=\"font:bold 20px sans-serif;padding:8px 24px;\" class=\"_eaglercraftX_mobile_launch_client\">启动游戏</button></p>"
++						+ "<p style=\"margin-block-start:0px;margin-block-end:0px;-webkit-margin-before:0px;-webkit-margin-after:0px;margin:8px 4px;font-size:13px;color:#333;\">建议横屏游玩：屏幕左下方为摇杆，右下方为按键，空白处滑动转视角；右上角 ⌨ 按钮用于输入文字</p>");
+ 		mobilePressAnyKeyScreen.querySelector("._eaglercraftX_mobile_launch_client").addEventListener("click",
+ 				new EventListener<Event>() {
+ 					@Override
+ 					public void handleEvent(Event evt) {
++						handleWindowFocus();
++						if (mobilePressAnyKeyScreen != null && parent != null) {
++							parent.removeChild(mobilePressAnyKeyScreen);
++							mobilePressAnyKeyScreen = null;
++						}
+ 						if (isOnMobilePressAnyKey && mobilePressAnyKey != null) {
+ 							mobilePressAnyKey.call();
+ 						}
+@@ -1563,6 +1616,89 @@ public class PlatformInput {
+ 	@JSBody(params = { "doc", "el" }, script = "return doc.activeElement === el;")
+ 	private static native boolean isActiveElement(HTMLDocument doc, HTMLElement el);
+ 
++	@JSBody(params = {}, script = "return ('ontouchstart' in window) || ((navigator.maxTouchPoints|0) > 0);")
++	private static native boolean checkTouchDevice0();
++
++	private interface JSTouchPoint extends JSObject {
++
++		@JSProperty
++		int getIdentifier();
++
++		@JSProperty
++		double getClientX();
++
++		@JSProperty
++		double getClientY();
++
++	}
++
++	@JSBody(params = { "evt" }, script = "return evt.changedTouches;")
++	private static native JSArrayReader<JSTouchPoint> getChangedTouches(Event evt);
++
++	private static void pushTouchEvent(Event evt, int type) {
++		int cw = canvas.getClientWidth();
++		int ch = canvas.getClientHeight();
++		if (cw <= 0) cw = 1;
++		if (ch <= 0) ch = 1;
++		JSArrayReader<JSTouchPoint> arr = getChangedTouches(evt);
++		for (int i = 0, l = arr.getLength(); i < l; ++i) {
++			JSTouchPoint t = arr.get(i);
++			TouchInput.pushEvent(type, t.getIdentifier(), (float) (t.getClientX() / (double) cw), (float) (t.getClientY() / (double) ch));
++		}
++	}
++
++	public static void touchInjectKey(int eagKey, boolean down) {
++		if (eagKey >= 0 && eagKey < keyStates.length) {
++			keyStates[eagKey] = down;
++		}
++		synchronized (keyEvents) {
++			keyEvents.add(new VKeyEvent(eagKey, 0, eagKey, '\0', down ? EVENT_KEY_DOWN : EVENT_KEY_UP));
++			if (keyEvents.size() > 64) {
++				keyEvents.remove(0);
++			}
++		}
++	}
++
++	public static void touchInjectMouse(int type, int button, float nx, float ny, float wheel) {
++		int eventX = (int) (nx * (float) windowWidth);
++		int eventY = windowHeight - (int) (ny * (float) windowHeight) - 1;
++		if (type == EVENT_MOUSE_DOWN) {
++			if (button >= 0 && button < buttonStates.length) buttonStates[button] = true;
++			mouseX = eventX;
++			mouseY = eventY;
++			synchronized (mouseEvents) {
++				mouseEvents.add(new VMouseEvent(eventX, eventY, button, 0.0f, EVENT_MOUSE_DOWN));
++				if (mouseEvents.size() > 64) mouseEvents.remove(0);
++			}
++		} else if (type == EVENT_MOUSE_UP) {
++			if (button >= 0 && button < buttonStates.length) buttonStates[button] = false;
++			synchronized (mouseEvents) {
++				mouseEvents.add(new VMouseEvent(eventX, eventY, button, 0.0f, EVENT_MOUSE_UP));
++				if (mouseEvents.size() > 64) mouseEvents.remove(0);
++			}
++		} else if (type == EVENT_MOUSE_MOVE) {
++			mouseX = eventX;
++			mouseY = eventY;
++			synchronized (mouseEvents) {
++				mouseEvents.add(new VMouseEvent(eventX, eventY, -1, 0.0f, EVENT_MOUSE_MOVE));
++				if (mouseEvents.size() > 64) mouseEvents.remove(0);
++			}
++		} else if (type == EVENT_MOUSE_WHEEL) {
++			mouseDWheel += wheel;
++			synchronized (mouseEvents) {
++				mouseEvents.add(new VMouseEvent(eventX, eventY, -1, wheel, EVENT_MOUSE_WHEEL));
++				if (mouseEvents.size() > 64) mouseEvents.remove(0);
++			}
++		}
++	}
++
++	public static void touchLookDelta(float dnx, float dny) {
++		float cssW = windowDPI > 0.0f ? (float) windowWidth / windowDPI : (float) windowWidth;
++		float cssH = windowDPI > 0.0f ? (float) windowHeight / windowDPI : (float) windowHeight;
++		mouseDX += dnx * cssW * 2.0f;
++		mouseDY += -dny * cssH * 2.0f;
++	}
++
+ 	public static float getDPI() {
+ 		return windowDPI;
+ 	}
 diff --git a/src/teavm/java/net/lax1dude/eaglercraft/internal/PlatformRuntime.java b/src/teavm/java/net/lax1dude/eaglercraft/internal/PlatformRuntime.java
-index 884acc5..0ecdb2a 100644
+index 884acc5..0ddb7f6 100644
 --- a/src/teavm/java/net/lax1dude/eaglercraft/internal/PlatformRuntime.java
 +++ b/src/teavm/java/net/lax1dude/eaglercraft/internal/PlatformRuntime.java
+@@ -252,7 +252,7 @@ public class PlatformRuntime {
+ 		style.setProperty("height", "100%");
+ 		style.setProperty("z-index", "1");
+ 		style.setProperty("image-rendering", "pixelated");
+-		style.setProperty("touch-action", "pan-x pan-y");
++		style.setProperty("touch-action", "none");
+ 		style.setProperty("-webkit-touch-callout", "none");
+ 		style.setProperty("-webkit-tap-highlight-color", "rgba(255, 255, 255, 0)");
+ 
 @@ -457,6 +457,9 @@ public class PlatformRuntime {
  	@JSBody(params = {}, script = "return navigator.userAgent||null;")
  	public static native String getUserAgentString();
@@ -4233,6 +4505,138 @@ index 884acc5..0ecdb2a 100644
 +
  	public static EnumPlatformOS getPlatformOS() {
  		return EnumPlatformOS.getFromUA(getUserAgentString());
+ 	}
+diff --git a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
+index f07701b..7aa23ae 100644
+--- a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
++++ b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
+@@ -30,6 +30,7 @@ import org.teavm.jso.dom.html.HTMLCanvasElement;
+ import org.teavm.jso.dom.html.HTMLElement;
+ 
+ import net.lax1dude.eaglercraft.KeyboardConstants;
++import net.lax1dude.eaglercraft.TouchInput;
+ import net.lax1dude.eaglercraft.internal.wasm_gc_teavm.LegacyKeycodeTranslator;
+ import net.lax1dude.eaglercraft.internal.wasm_gc_teavm.WASMGCClientConfigAdapter;
+ import net.lax1dude.eaglercraft.internal.wasm_gc_teavm.WebGLBackBuffer;
+@@ -94,6 +95,7 @@ public class PlatformInput {
+ 		parent = parent_;
+ 		canvas = canvaz;
+ 		canvas.getStyle().setProperty("cursor", "default");
++		TouchInput.supported = isTouchDevice();
+ 		isMouseGrabSupported = mouseGrabSupported0();
+ 		fullscreenSupported = supportsFullscreen0();
+ 		vsyncSupport = isVSyncSupported0();
+@@ -233,6 +235,34 @@ public class PlatformInput {
+ 
+ 	}
+ 
++	private interface JSTouchPoint extends JSObject {
++
++		@JSProperty
++		double getPointX();
++
++		@JSProperty
++		double getPointY();
++
++		@JSProperty
++		int getPointUID();
++
++	}
++
++	private interface JSTouchEvent extends JSObject {
++
++		@JSProperty
++		int getEventType();
++
++		@JSProperty
++		JSArrayReader<JSTouchPoint> getChangedTouches();
++
++	}
++
++	private static final int EVENT_INPUT_TOUCH = 2;
++	private static final int EVENT_TOUCH_START = 0;
++	private static final int EVENT_TOUCH_MOVE = 1;
++	private static final int EVENT_TOUCH_END = 2;
++
+ 	private static final int EVENT_RESIZE_WINDOW = 1;
+ 	private static final int EVENT_RESIZE_VISUAL_VIEWPORT = 2;
+ 	private static final int EVENT_RESIZE_DPI = 4;
+@@ -319,6 +349,24 @@ public class PlatformInput {
+ 				}
+ 				break;
+ 			}
++			case EVENT_INPUT_TOUCH: {
++				JSTouchEvent obj = evt.getEventObj();
++				int type = obj.getEventType();
++				int pushType = type == EVENT_TOUCH_START ? TouchInput.EVENT_DOWN : (type == EVENT_TOUCH_END ? TouchInput.EVENT_UP : TouchInput.EVENT_MOVE);
++				if(type == EVENT_TOUCH_START) {
++					handleWindowFocus();
++				}
++				float cssW = windowDPI > 0.0f ? (float) windowWidth / windowDPI : (float) windowWidth;
++				float cssH = windowDPI > 0.0f ? (float) windowHeight / windowDPI : (float) windowHeight;
++				if(cssW <= 0.0f) cssW = 1.0f;
++				if(cssH <= 0.0f) cssH = 1.0f;
++				JSArrayReader<JSTouchPoint> arr = obj.getChangedTouches();
++				for(int i = 0, l = arr.getLength(); i < l; ++i) {
++					JSTouchPoint p = arr.get(i);
++					TouchInput.pushEvent(pushType, p.getPointUID(), (float) (p.getPointX() / cssW), (float) (p.getPointY() / cssH));
++				}
++				break;
++			}
+ 			case EVENT_INPUT_KEYBOARD: {
+ 				JSKeyEvent obj = evt.getEventObj();
+ 				int type = obj.getEventType();
+@@ -731,6 +779,9 @@ public class PlatformInput {
+ 	@Import(module = "platformInput", name = "isMouseGrabSupported")
+ 	private static native boolean mouseGrabSupported0();
+ 
++	@Import(module = "platformInput", name = "isTouchDevice")
++	private static native boolean isTouchDevice();
++
+ 	@Import(module = "platformInput", name = "isMouseGrabbed")
+ 	public static native boolean isMouseGrabbed();
+ 
+@@ -753,6 +804,41 @@ public class PlatformInput {
+ 		// obsolete
+ 	}
+ 
++	public static void touchInjectKey(int eagKey, boolean down) {
++		if(eagKey >= 0 && eagKey < keyStates.length) {
++			keyStates[eagKey] = down;
++		}
++		keyEvents.add(new VKeyEvent(eagKey, 0, eagKey, '\0', down ? EVENT_KEY_DOWN : EVENT_KEY_UP));
++	}
++
++	public static void touchInjectMouse(int type, int button, float nx, float ny, float wheel) {
++		int posX = (int) (nx * (float) windowWidth);
++		int posY = windowHeight - (int) (ny * (float) windowHeight) - 1;
++		if(type == EVENT_MOUSE_DOWN) {
++			if(button >= 0 && button < buttonStates.length) buttonStates[button] = true;
++			mouseX = posX;
++			mouseY = posY;
++			mouseEvents.add(new VMouseEvent(posX, posY, button, 0.0f, EVENT_MOUSE_DOWN));
++		} else if(type == EVENT_MOUSE_UP) {
++			if(button >= 0 && button < buttonStates.length) buttonStates[button] = false;
++			mouseEvents.add(new VMouseEvent(posX, posY, button, 0.0f, EVENT_MOUSE_UP));
++		} else if(type == EVENT_MOUSE_MOVE) {
++			mouseX = posX;
++			mouseY = posY;
++			mouseEvents.add(new VMouseEvent(posX, posY, -1, 0.0f, EVENT_MOUSE_MOVE));
++		} else if(type == EVENT_MOUSE_WHEEL) {
++			mouseDWheel += wheel;
++			mouseEvents.add(new VMouseEvent(posX, posY, -1, wheel, EVENT_MOUSE_WHEEL));
++		}
++	}
++
++	public static void touchLookDelta(float dnx, float dny) {
++		float cssW = windowDPI > 0.0f ? (float) windowWidth / windowDPI : (float) windowWidth;
++		float cssH = windowDPI > 0.0f ? (float) windowHeight / windowDPI : (float) windowHeight;
++		mouseDX += dnx * cssW * 2.0f;
++		mouseDY += -dny * cssH * 2.0f;
++	}
++
+ 	public static boolean mouseIsInsideWindow() {
+ 		return isMouseOverWindow;
  	}
 diff --git a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformRuntime.java b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformRuntime.java
 index 07cedd0..c670410 100644
@@ -4248,3 +4652,87 @@ index 07cedd0..c670410 100644
  	public static EnumPlatformOS getPlatformOS() {
  		return EnumPlatformOS.getFromUA(getUserAgentString());
  	}
+diff --git a/src/wasm-gc-teavm/js/eagruntime_main.js b/src/wasm-gc-teavm/js/eagruntime_main.js
+index 3d31f9f..69198eb 100644
+--- a/src/wasm-gc-teavm/js/eagruntime_main.js
++++ b/src/wasm-gc-teavm/js/eagruntime_main.js
+@@ -231,7 +231,7 @@ async function initializeContext() {
+ 		pressAnyKeyImage.style.width = "100%";
+ 		pressAnyKeyImage.style.height = "100%";
+ 		pressAnyKeyImage.style.zIndex = "3";
+-		pressAnyKeyImage.style.touchAction = "pan-x pan-y";
++		pressAnyKeyImage.style.touchAction = "none";
+ 		pressAnyKeyImage.style.background = "center / contain no-repeat url(\"" + pressAnyKeyURL + "\"), left / 1000000% 100% no-repeat url(\"" + pressAnyKeyURL + "\") white";
+ 		pressAnyKeyImage.style.setProperty("image-rendering", "pixelated");
+ 		parentElement.appendChild(pressAnyKeyImage);
+@@ -261,12 +261,12 @@ async function initializeContext() {
+ 			if(isLikelyMobileBrowser) {
+ 				mobilePressAnyKeyScreen = /** @type {HTMLElement} */ (document.createElement("div"));
+ 				mobilePressAnyKeyScreen.classList.add("_eaglercraftX_mobile_press_any_key");
+-				mobilePressAnyKeyScreen.setAttribute("style", "position:absolute;background-color:white;font-family:sans-serif;top:10%;left:10%;right:10%;bottom:10%;border:5px double black;padding:calc(5px + 7vh) 15px;text-align:center;font-size:20px;user-select:none;z-index:10;");
+-				mobilePressAnyKeyScreen.innerHTML = "<h3 style=\"margin-block-start:0px;margin-block-end:0px;margin:20px 5px;\">Mobile Browser Detected</h3>"
+-						+ "<p style=\"margin-block-start:0px;margin-block-end:0px;margin:20px 5px;\">Warning: EaglercraftX WASM-GC requires a lot of memory and may not be stable on most mobile devices!</p>"
+-						+ "<p style=\"margin-block-start:0px;margin-block-end:0px;margin:20px 2px;\"><button style=\"font: 24px sans-serif;font-weight:bold;\" class=\"_eaglercraftX_mobile_launch_client\">Launch EaglercraftX</button></p>"
++				mobilePressAnyKeyScreen.setAttribute("style", "position:absolute;background-color:white;font-family:sans-serif;top:3%;left:3%;right:3%;bottom:3%;border:3px double black;padding:6px 12px;text-align:center;font-size:14px;user-select:none;z-index:10;overflow:hidden;box-sizing:border-box;");
++				mobilePressAnyKeyScreen.innerHTML = "<h3 style=\"margin-block-start:0px;margin-block-end:0px;margin:6px 4px;font-size:20px;\">检测到手机 / 触屏设备<br><span style=\"font-size:13px;font-weight:normal;color:#555;\">Mobile Browser Detected</span></h3>"
++						+ "<p style=\"margin-block-start:0px;margin-block-end:0px;margin:8px 4px;\">点击下方按钮启动游戏（同时开启声音）</p>"
++						+ "<p style=\"margin-block-start:0px;margin-block-end:0px;margin:8px 2px;\"><button style=\"font:bold 20px sans-serif;padding:8px 24px;\" class=\"_eaglercraftX_mobile_launch_client\">启动游戏</button></p>"
+ 						/*+ (allowBootMenu ? "<p style=\"margin-block-start:0px;margin-block-end:0px;margin:20px 2px;\"><button style=\"font: 24px sans-serif;\" class=\"_eaglercraftX_mobile_enter_boot_menu\">Enter Boot Menu</button></p>" : "")*/
+-						+ "<p style=\"margin-block-start:0px;margin-block-end:0px;margin:25px 5px;\">(Tablets and phones with large screens work best)</p>";
++						+ "<p style=\"margin-block-start:0px;margin-block-end:0px;margin:8px 4px;font-size:13px;color:#333;\">建议横屏游玩：屏幕左下方为摇杆，右下方为按键，空白处滑动转视角；右上角 ⌨ 按钮用于输入文字</p>";
+ 				mobilePressAnyKeyScreen.querySelector("._eaglercraftX_mobile_launch_client").addEventListener("click", /** @type {function(Event)} */ (createAudioContextHandler));
+ 				parentElement.appendChild(mobilePressAnyKeyScreen);
+ 			}else {
+@@ -294,7 +294,7 @@ async function initializeContext() {
+ 	canvasElement.style.width = "100%";
+ 	canvasElement.style.height = "100%";
+ 	canvasElement.style.zIndex = "1";
+-	canvasElement.style.touchAction = "pan-x pan-y";
++	canvasElement.style.touchAction = "none";
+ 	canvasElement.style.setProperty("-webkit-touch-callout", "none");
+ 	canvasElement.style.setProperty("-webkit-tap-highlight-color", "rgba(255, 255, 255, 0)");
+ 	canvasElement.style.setProperty("image-rendering", "pixelated");
+diff --git a/src/wasm-gc-teavm/js/platformInput.js b/src/wasm-gc-teavm/js/platformInput.js
+index ed9e03c..bee79ac 100644
+--- a/src/wasm-gc-teavm/js/platformInput.js
++++ b/src/wasm-gc-teavm/js/platformInput.js
+@@ -148,12 +148,20 @@ async function initPlatformInput(inputImports) {
+ 		}
+ 	}
+ 
++	var touchDeviceFlag = ("ontouchstart" in window) || ((navigator.maxTouchPoints|0) > 0) || isLikelyMobileBrowser;
++
+ 	function reportWindowSize() {
+ 		var newWindowDPI = window.devicePixelRatio;
+ 		if(newWindowDPI < 0.01) newWindowDPI = 1.0;
+ 		updateTouchOffset();
+ 		const w = parentElement.clientWidth;
+ 		const h = parentElement.clientHeight;
++		if(touchDeviceFlag && w > 0 && h > 0) {
++			var budget = Math.sqrt(921600.0 / (w * h));
++			if(newWindowDPI > budget) {
++				newWindowDPI = budget > 1.0 ? budget : 1.0;
++			}
++		}
+ 		var newWindowWidth = (w * newWindowDPI) | 0;
+ 		var newWindowHeight = (h * newWindowDPI) | 0;
+ 		var newVisualViewportX = 0;
+@@ -1034,6 +1042,10 @@ async function initPlatformInput(inputImports) {
+ 
+ 	inputImports["touchCloseDeviceKeyboard"] = touchCloseDeviceKeyboard;
+ 
++	inputImports["isTouchDevice"] = function() {
++		return touchDeviceFlag;
++	};
++
+ 	function touchIsDeviceKeyboardOpenMAYBE() {
+ 		return !!touchKeyboardField && document.activeElement === touchKeyboardField;
+ 	}
+@@ -1178,6 +1190,7 @@ function initNoPlatformInput(inputImports) {
+ 	setUnsupportedFunc(inputImports, platfInputName, "touchSetOpenKeyboardZone");
+ 	setUnsupportedFunc(inputImports, platfInputName, "touchCloseDeviceKeyboard");
+ 	setUnsupportedFunc(inputImports, platfInputName, "touchIsDeviceKeyboardOpenMAYBE");
++	setUnsupportedFunc(inputImports, platfInputName, "isTouchDevice");
+ 	setUnsupportedFunc(inputImports, platfInputName, "gamepadSupported");
+ 	setUnsupportedFunc(inputImports, platfInputName, "isVisualViewport");
+ }

@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="author" content="xiaopingzai" />
-		<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 		<meta name="description" content="Minecraft Java 1.2.4 网页版 - 打开网页就能玩，移植作者 xiaopingzai" />
 		<meta name="keywords" content="minecraft,1.2.4,网页版,xiaopingzai,eaglercraft,浏览器游戏,单机" />
 		<title>Minecraft 1.2.4 网页版 · by xiaopingzai</title>
@@ -64,10 +64,12 @@
 	<body style="margin:0px;width:100%;height:100%;overflow:hidden;background-color:black;" id="game_frame">
 	<script>
 (function(){try{
-  if((navigator.language||"").toLowerCase().indexOf("zh")!==0)return;
+  var isZh=(navigator.language||"").toLowerCase().indexOf("zh")===0;
+  var isTouch=("ontouchstart" in window)||((navigator.maxTouchPoints|0)>0);
+  if(!isZh && !isTouch)return;
   var d=document.createElement("div");
   d.id="zhGateHint";
-  d.textContent="按任意键启用声音（必需）";
+  d.textContent = isZh ? (isTouch ? "点击“启动游戏”按钮进入（开启声音）" : "按任意键启用声音（必需）") : "Touch the button to start (sound on)";
   d.style.cssText="position:fixed;left:0;right:0;bottom:6%;text-align:center;color:#555;font:15px/1.6 sans-serif;pointer-events:none;z-index:2147483647;";
   document.documentElement.appendChild(d);
   var hide=function(){setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);},300);};
@@ -76,6 +78,281 @@
   window.addEventListener("mousedown",hide,true);
   window.addEventListener("touchstart",hide,true);
 }catch(e){}})();
+</script>
+
+<script type="text/javascript">
+/* ==== mc124 手机触屏辅助层（与 mc124_touch.js 同源） ==== */
+/* Minecraft 1.2.4 网页版 - 手机触屏辅助层 (by xiaopingzai)
+ * 1) 移动端页面适配：禁止缩放/滚动/长按菜单，自动全屏并尝试锁定横屏
+ * 2) 右上角提供 ⌨ 输入（系统键盘输入的文字逐字注入游戏）与 ↩ 返回(Esc) 按钮
+ * 摇杆与游戏内按键由游戏自身的触屏控件层绘制，这里只负责浏览器层面的辅助。
+ */
+(function () {
+	"use strict";
+	try {
+		var doc = document, root = doc.documentElement;
+		var q = location.search || "";
+		var force = /(?:\?|&)touch=1(?:&|$)/.test(q);
+		var disable = /(?:\?|&)touch=0(?:&|$)/.test(q);
+		var coarse = false;
+		try { coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches); } catch (e) {}
+		var touchCap = ("ontouchstart" in window) || ((navigator.maxTouchPoints | 0) > 0) || coarse;
+		if (disable || (!touchCap && !force)) {
+			return;
+		}
+		window.__mc124TouchUI = true;
+
+		// ---------- CSS ----------
+		var st = doc.createElement("style");
+		st.id = "mc124TouchStyle";
+		st.textContent =
+			"html,body{position:fixed !important;left:0;top:0;right:0;bottom:0;width:100% !important;height:100% !important;margin:0;overflow:hidden !important;" +
+			"touch-action:none !important;overscroll-behavior:none !important;-ms-touch-action:none;" +
+			"-webkit-user-select:none !important;user-select:none !important;-webkit-touch-callout:none !important;" +
+			"-webkit-tap-highlight-color:transparent !important;background:#000;}" +
+			"#mc124TouchBtns{position:fixed;z-index:2147483640;right:8px;top:calc(8px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px;pointer-events:none;}" +
+			".mc124TB{pointer-events:auto;width:36px;height:36px;line-height:36px;border-radius:50%;text-align:center;font:18px/36px sans-serif;" +
+			"color:#fff;background:rgba(18,20,26,.55);border:1px solid rgba(255,255,255,.55);box-sizing:border-box;" +
+			"touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}" +
+			".mc124TB:active{background:rgba(90,120,180,.75);}" +
+			"#mc124Modal{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483645;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;font-family:sans-serif;}" +
+			"#mc124ModalBox{width:min(88vw,470px);background:#24262e;border:1px solid #8a8f9c;border-radius:10px;padding:12px 14px;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.5);}" +
+			"#mc124ModalTitle{font-size:14px;color:#c9d2e3;margin-bottom:8px;}" +
+			"#mc124ModalArea{width:100%;height:72px;box-sizing:border-box;font-size:16px;padding:6px 8px;border-radius:6px;border:1px solid #666;background:#111318;color:#fff;outline:none;resize:none;}" +
+			"#mc124ModalBtns{display:flex;gap:8px;margin-top:10px;justify-content:flex-end;flex-wrap:wrap;}" +
+			".mc124MB{font-size:15px;padding:8px 14px;border-radius:6px;border:1px solid #777;background:#3a3f4c;color:#fff;cursor:pointer;}" +
+			".mc124MB.primary{background:#3f6fb5;border-color:#79a5e8;}" +
+			"#mc124RotateTip{display:none;position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));text-align:center;color:#fff;font:14px sans-serif;z-index:2147483641;pointer-events:none;" +
+			"text-shadow:0 1px 2px #000;}";
+		root.appendChild(st);
+
+		// ---------- viewport ----------
+		try {
+			var mv = doc.querySelector('meta[name="viewport"]');
+			if (mv) {
+				mv.setAttribute("content", "width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover");
+			}
+		} catch (e) {}
+
+		// ---------- 禁止浏览器手势 / 缩放 / 菜单 ----------
+		var isEditable = function (t) {
+			if (!t || !t.tagName) return false;
+			var tn = t.tagName.toUpperCase();
+			return tn === "TEXTAREA" || tn === "INPUT";
+		};
+		doc.addEventListener("gesturestart", function (e) { e.preventDefault(); }, { passive: false, capture: true });
+		doc.addEventListener("gesturechange", function (e) { e.preventDefault(); }, { passive: false, capture: true });
+		doc.addEventListener("dblclick", function (e) { e.preventDefault(); }, { passive: false, capture: true });
+		doc.addEventListener("contextmenu", function (e) {
+			if (isEditable(e.target)) return;
+			e.preventDefault();
+		}, { passive: false, capture: true });
+		doc.addEventListener("touchmove", function (e) {
+			if (isEditable(e.target)) return;
+			if (e.cancelable) e.preventDefault();
+		}, { passive: false, capture: true });
+
+		// ---------- 全屏 + 横屏 ----------
+		var fsTried = false;
+		function lockLandscape() {
+			try {
+				if (screen.orientation && typeof screen.orientation.lock === "function") {
+					var p = screen.orientation.lock("landscape");
+					if (p && p.catch) p.catch(function () {});
+				}
+			} catch (e) {}
+		}
+		function tryFullscreen() {
+			if (fsTried) return;
+			fsTried = true;
+			try {
+				var el = root;
+				var de = doc.documentElement;
+				var isFs = doc.fullscreenElement || doc.webkitFullscreenElement || doc.mozFullScreenElement;
+				if (!isFs) {
+					var rq = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen;
+					if (rq) {
+						var p = rq.call(el);
+						if (p && p.then) {
+							p.then(function () { lockLandscape(); }).catch(function () {});
+						}
+					}
+				}
+				lockLandscape();
+			} catch (e) {}
+		}
+		doc.addEventListener("touchend", tryFullscreen, { once: true, capture: true, passive: true });
+		doc.addEventListener("click", function (e) {
+			var t = e.target;
+			if (t && t.classList && t.classList.contains("_eaglercraftX_mobile_launch_client")) {
+				tryFullscreen();
+			}
+		}, { capture: true, passive: true });
+
+		// ---------- 合成键盘事件 ----------
+		function fireKey(type, key, keyCode) {
+			var ev;
+			try {
+				ev = new KeyboardEvent(type, { key: key, bubbles: true, cancelable: true });
+			} catch (e) {
+				ev = doc.createEvent("Event");
+				ev.initEvent(type, true, true);
+			}
+			try { Object.defineProperty(ev, "keyCode", { get: function () { return keyCode || 0; } }); } catch (e) {}
+			try { Object.defineProperty(ev, "which", { get: function () { return keyCode || 0; } }); } catch (e) {}
+			try { Object.defineProperty(ev, "charCode", { get: function () { return 0; } }); } catch (e) {}
+			try { Object.defineProperty(ev, "code", { get: function () { return ""; } }); } catch (e) {}
+			window.dispatchEvent(ev);
+		}
+
+		var sendQueue = [];
+		var pumpTimer = 0;
+		function pumpSend() {
+			pumpTimer = 0;
+			for (var n = 0; n < 4 && sendQueue.length > 0; ++n) {
+				var it = sendQueue.shift();
+				fireKey("keydown", it.k, it.c);
+				fireKey("keyup", it.k, it.c);
+			}
+			if (sendQueue.length > 0) {
+				pumpTimer = window.setTimeout(pumpSend, 40);
+			}
+		}
+		function queueKey(k, c) {
+			sendQueue.push({ k: k, c: c || 0 });
+			if (!pumpTimer) {
+				pumpSend();
+			}
+		}
+		function queueText(text, withEnter) {
+			for (var i = 0; i < text.length; ++i) {
+				var ch = text.charAt(i);
+				if (ch === "\r" || ch === "\n") continue;
+				queueKey(ch, 0);
+			}
+			if (withEnter) {
+				queueKey("Enter", 13);
+			}
+		}
+
+		// ---------- 右上角按钮 ----------
+		var bar = doc.createElement("div");
+		bar.id = "mc124TouchBtns";
+		function makeBtn(text, title) {
+			var b = doc.createElement("div");
+			b.className = "mc124TB";
+			b.textContent = text;
+			b.title = title || "";
+			var handler = function (e) {
+				if (e) {
+					e.preventDefault();
+					e.stopPropagation();
+				}
+			};
+			b.addEventListener("touchstart", handler, { passive: false });
+			b.addEventListener("touchmove", handler, { passive: false });
+			return b;
+		}
+		var typeBtn = makeBtn("⌨", "输入文字");
+		typeBtn.id = "mc124TypeBtn";
+		typeBtn.addEventListener("touchend", function (e) {
+			e.preventDefault();
+			e.stopPropagation();
+			openModal();
+		}, { passive: false });
+		typeBtn.addEventListener("click", function (e) {
+			e.preventDefault();
+			e.stopPropagation();
+			if (!("ontouchstart" in window) || force) openModal();
+		});
+		var escBtn = makeBtn("↩", "返回 (Esc)");
+		escBtn.id = "mc124EscBtn";
+		escBtn.addEventListener("touchend", function (e) {
+			e.preventDefault();
+			e.stopPropagation();
+			fireKey("keydown", "Escape", 27);
+			fireKey("keyup", "Escape", 27);
+		}, { passive: false });
+		escBtn.addEventListener("click", function (e) {
+			e.preventDefault();
+			e.stopPropagation();
+			if (!("ontouchstart" in window) || force) {
+				fireKey("keydown", "Escape", 27);
+				fireKey("keyup", "Escape", 27);
+			}
+		});
+		bar.appendChild(typeBtn);
+		bar.appendChild(escBtn);
+		root.appendChild(bar);
+
+		// ---------- 输入弹窗 ----------
+		var modal = null;
+		function closeModal() {
+			if (!modal) return;
+			try { root.removeChild(modal); } catch (e) {}
+			modal = null;
+		}
+		function openModal() {
+			if (modal) return;
+			modal = doc.createElement("div");
+			modal.id = "mc124Modal";
+			var box = doc.createElement("div");
+			box.id = "mc124ModalBox";
+			var title = doc.createElement("div");
+			title.id = "mc124ModalTitle";
+			title.textContent = "输入文字（发送到当前游戏输入框：玩家名 / 世界名 / 聊天）";
+			var ta = doc.createElement("textarea");
+			ta.id = "mc124ModalArea";
+			ta.setAttribute("autocomplete", "off");
+			ta.setAttribute("autocorrect", "off");
+			ta.setAttribute("autocapitalize", "off");
+			ta.setAttribute("spellcheck", "false");
+			ta.setAttribute("placeholder", "在这里打字，例如：Steve");
+			var btns = doc.createElement("div");
+			btns.id = "mc124ModalBtns";
+			function mkBtn(label, cls, fn) {
+				var b = doc.createElement("button");
+				b.className = "mc124MB" + (cls ? " " + cls : "");
+				b.textContent = label;
+				b.addEventListener("click", function (e) {
+					e.preventDefault();
+					e.stopPropagation();
+					fn();
+				});
+				return b;
+			}
+			btns.appendChild(mkBtn("取消", "", function () { closeModal(); }));
+			btns.appendChild(mkBtn("仅输入", "", function () {
+				var v = ta.value || "";
+				closeModal();
+				queueText(v, false);
+			}));
+			btns.appendChild(mkBtn("输入并回车", "primary", function () {
+				var v = ta.value || "";
+				closeModal();
+				queueText(v, true);
+			}));
+			box.appendChild(title);
+			box.appendChild(ta);
+			box.appendChild(btns);
+			modal.appendChild(box);
+			// 阻止弹窗内的按键/触摸事件传到游戏窗口
+			var stop = function (e) { e.stopPropagation(); };
+			["keydown", "keyup", "keypress", "beforeinput", "input"].forEach(function (n) {
+				modal.addEventListener(n, stop, true);
+			});
+			box.addEventListener("click", function (e) { e.stopPropagation(); });
+			box.addEventListener("touchstart", function (e) { e.stopPropagation(); }, { passive: true });
+			root.appendChild(modal);
+			try {
+				ta.focus();
+			} catch (e) {}
+		}
+	} catch (e) {
+		try { console.warn("mc124 touch shim error", e); } catch (e2) {}
+	}
+})();
+
 </script>
 </body>
 </html>
