@@ -17,6 +17,13 @@
 
 主菜单右下角标注 `1.2.4 web port by xiaopingzai`。
 
+## 中文与多语言
+
+- 选项 → 语言… 已开放（原版 1.2.4 在网页移植里默认禁用了语言按钮），支持原版全部 58 种语言，含简体中文、繁體中文；
+- 浏览器语言为中文时首次启动自动使用中文（简繁按地区判断），其它语言自动用英文；
+- 原版 1.2.4 的中文语言文件缺少网页移植新增菜单与提示的翻译，已补全 64 条；
+- 已有 `options.txt` 的老玩家可在 选项 → 语言… 里手动切换，返回上一页后点“完成”保存。
+
 ## 部署
 
 本仓库根目录即为静态网站：`index.html` + `classes.js` + `assets.epk` 等，通过 GitHub Pages 发布（https://xiaopingzai.github.io/mc124/）。也可整体拷贝到任意静态托管（Netlify / Vercel / Cloudflare Pages / Nginx）。

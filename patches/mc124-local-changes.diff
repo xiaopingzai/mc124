@@ -907,6 +907,150 @@ index aaf280a..7f1de22 100644
 +5242893,3c3ee1df989ecf5de70a5673acfa33b8
 +5242894,468cc8b546e1586406b78ad733976f5f
 +5242895,e546a7afaaa6c6729e3b062fc4ace4ae
+diff --git a/resources/lang/zh_CN.lang b/resources/lang/zh_CN.lang
+index 476cf62..ab7d878 100644
+--- a/resources/lang/zh_CN.lang
++++ b/resources/lang/zh_CN.lang
+@@ -787,3 +787,67 @@ achievement.bookcase=图书管理员
+ achievement.bookcase.desc=建造一些书架来强化你的附魔台
+ 
+ 
++chat.link.confirm=您确定要打开以下网站吗？
++chat.link.warning=切勿打开来自您不信任的人发来的链接！
++chat.copy=复制到剪贴板
++eaglercraft.enabled=已开启
++eaglercraft.disabled=已关闭
++eaglercraft.key.zoom=缩放
++eaglercraft.key.command=命令
++eaglercraft.notAdded=尚未添加 %s。
++eaglercraft.willAdd=很快就会实现，请耐心等待，eagler！
++eaglercraft.brokenOnRuntime1=%s 在 %s 运行时上无法使用！
++eaglercraft.brokenOnRuntime2=目前请先使用 %s。
++eaglercraft.chat.exit=退出聊天
++eaglercraft.menu.editProfile=编辑档案
++eaglercraft.profile.title=编辑档案
++eaglercraft.profile.screenname=用户名
++eaglercraft.profile.playerSkin=玩家皮肤
++eaglercraft.profile.addSkin=添加皮肤
++eaglercraft.profile.clearSkin=清空列表
++eaglercraft.selectWorld.importOrExport=您想做什么？
++eaglercraft.selectWorld.export=导出
++eaglercraft.selectWorld.import=导入已有世界
++eaglercraft.selectWorld.findLegacy=查找旧版世界
++eaglercraft.selectServer.hiddenAddress=（地址已隐藏）
++eaglercraft.more=…
++eaglercraft.addServer.hideAddress=隐藏地址
++eaglercraft.addServer.SSLWarn1=您当前位于 https: 页面！
++eaglercraft.addServer.SSLWarn2=HTML5 只允许使用 wss://
++eaglercraft.noConnection=（无连接）
++eaglercraft.cantReachServer=无法连接服务器
++eaglercraft.gui.toServerList=返回服务器列表
++eaglercraft.options.showFramerate=显示帧率
++eaglercraft.options.showCoords=显示坐标
++eaglercraft.options.vsync=垂直同步
++eaglercraft.options.fancyGrass=精美草地
++eaglercraft.openDebugConsole=打开调试控制台
++eaglercraft.lagNotice1=提示：区块生成时游戏可能会卡顿，
++eaglercraft.lagNotice2=请保持静止片刻，卡顿很快就会消失。
++eaglercraft.storage.manifestUpdate=正在更新清单
++eaglercraft.storage.counting=正在统计文件
++eaglercraft.storage.extracting=正在解压文件
++eaglercraft.storage.extracting.file=正在解压“%s”
++eaglercraft.storage.exporting=正在导出文件
++eaglercraft.storage.exporting.file=正在压缩“%s”
++eaglercraft.storage.deleting=正在删除文件
++eaglercraft.storage.deleting.file=正在删除“%s”
++eaglercraft.storage.error=在%s“%s”时出错
++eaglercraft.storage.importing=导入
++eaglercraft.storage._exporting=导出
++eaglercraft.command.usage=用法：%s %s
++eaglercraft.command.unknown=未知命令 %s
++eaglercraft.command.error=发生错误：%s
++eaglercraft.command.help=命令列表：
++eaglercraft.command.helpLine=- %s %s
++eaglercraft.command.teleported=已传送到 %.3f, %.3f, %.3f
++eaglercraft.command.gave=已给予玩家 %s %s
++eaglercraft.command.summoned=已召唤 %s 于 %.3f, %.3f, %.3f
++eaglercraft.command.setTime=已将时间设为 %s
++eaglercraft.command.getTime=今天是第 %s 天，时间 %s
++eaglercraft.command.fly=飞行已%s
++eaglercraft.command.doesntExist=“%s”不存在！
++eaglercraft.texturePack.prompt.title=您想对“%s”做什么？
++eaglercraft.texturePack.prompt.text=提示：选择材质包时按住 Shift 可跳过此界面！
++eaglercraft.texturePack.prompt.delete=删除此材质包
++eaglercraft.texturePack.prompt.select=选择此材质包
+diff --git a/resources/lang/zh_TW.lang b/resources/lang/zh_TW.lang
+index ef201ad..1eaaf10 100644
+--- a/resources/lang/zh_TW.lang
++++ b/resources/lang/zh_TW.lang
+@@ -787,3 +787,67 @@ achievement.bookcase=圖書管理員
+ achievement.bookcase.desc=在您的附魔書桌附近增加書櫃.
+ 
+ 
++chat.link.confirm=您確定要開啟以下網站嗎？
++chat.link.warning=切勿開啟來自您不信任的人所傳來的連結！
++chat.copy=複製到剪貼簿
++eaglercraft.enabled=已開啟
++eaglercraft.disabled=已關閉
++eaglercraft.key.zoom=縮放
++eaglercraft.key.command=指令
++eaglercraft.notAdded=尚未加入 %s。
++eaglercraft.willAdd=很快就會實作，請耐心等待，eagler！
++eaglercraft.brokenOnRuntime1=%s 在 %s 執行環境上無法使用！
++eaglercraft.brokenOnRuntime2=目前請先使用 %s。
++eaglercraft.chat.exit=離開聊天
++eaglercraft.menu.editProfile=編輯檔案
++eaglercraft.profile.title=編輯檔案
++eaglercraft.profile.screenname=使用者名稱
++eaglercraft.profile.playerSkin=玩家外觀
++eaglercraft.profile.addSkin=新增外觀
++eaglercraft.profile.clearSkin=清除清單
++eaglercraft.selectWorld.importOrExport=您想做什麼？
++eaglercraft.selectWorld.export=匯出
++eaglercraft.selectWorld.import=匯入現有世界
++eaglercraft.selectWorld.findLegacy=尋找舊版世界
++eaglercraft.selectServer.hiddenAddress=（位址已隱藏）
++eaglercraft.more=…
++eaglercraft.addServer.hideAddress=隱藏位址
++eaglercraft.addServer.SSLWarn1=您目前位於 https: 頁面！
++eaglercraft.addServer.SSLWarn2=HTML5 只允許使用 wss://
++eaglercraft.noConnection=（無連線）
++eaglercraft.cantReachServer=無法連線伺服器
++eaglercraft.gui.toServerList=返回伺服器清單
++eaglercraft.options.showFramerate=顯示影格率
++eaglercraft.options.showCoords=顯示座標
++eaglercraft.options.vsync=垂直同步
++eaglercraft.options.fancyGrass=精緻草地
++eaglercraft.openDebugConsole=開啟偵錯主控台
++eaglercraft.lagNotice1=提示：區塊產生時遊戲可能會卡頓，
++eaglercraft.lagNotice2=請保持靜止片刻，卡頓很快就會消失。
++eaglercraft.storage.manifestUpdate=正在更新清單
++eaglercraft.storage.counting=正在統計檔案
++eaglercraft.storage.extracting=正在解壓縮檔案
++eaglercraft.storage.extracting.file=正在解壓縮「%s」
++eaglercraft.storage.exporting=正在匯出檔案
++eaglercraft.storage.exporting.file=正在壓縮「%s」
++eaglercraft.storage.deleting=正在刪除檔案
++eaglercraft.storage.deleting.file=正在刪除「%s」
++eaglercraft.storage.error=在%s「%s」時發生錯誤
++eaglercraft.storage.importing=匯入
++eaglercraft.storage._exporting=匯出
++eaglercraft.command.usage=用法：%s %s
++eaglercraft.command.unknown=未知指令 %s
++eaglercraft.command.error=發生錯誤：%s
++eaglercraft.command.help=指令清單：
++eaglercraft.command.helpLine=- %s %s
++eaglercraft.command.teleported=已傳送到 %.3f, %.3f, %.3f
++eaglercraft.command.gave=已給予玩家 %s %s
++eaglercraft.command.summoned=已召喚 %s 於 %.3f, %.3f, %.3f
++eaglercraft.command.setTime=已將時間設為 %s
++eaglercraft.command.getTime=今天是第 %s 天，時間 %s
++eaglercraft.command.fly=飛行已%s
++eaglercraft.command.doesntExist=「%s」不存在！
++eaglercraft.texturePack.prompt.title=您想對「%s」做什麼？
++eaglercraft.texturePack.prompt.text=提示：選擇材質包時按住 Shift 可跳過此畫面！
++eaglercraft.texturePack.prompt.delete=刪除此材質包
++eaglercraft.texturePack.prompt.select=選擇此材質包
 diff --git a/resources/pack.txt b/resources/pack.txt
 index c14bb3b..d3ab70f 100644
 --- a/resources/pack.txt
@@ -3501,6 +3645,43 @@ index 9175c8f..73114f8 100644
  
  					this.heal(var3.getHealAmount());
  					if (var2.stackSize <= 0) {
+diff --git a/src/game/java/net/minecraft/src/GameSettings.java b/src/game/java/net/minecraft/src/GameSettings.java
+index e0f22ca..fd935a6 100644
+--- a/src/game/java/net/minecraft/src/GameSettings.java
++++ b/src/game/java/net/minecraft/src/GameSettings.java
+@@ -57,7 +57,7 @@ public class GameSettings {
+ 	public float gammaSetting = 0.0F;
+ 	public int guiScale = 0;
+ 	public int particleSetting = 0;
+-	public String language = "en_US";
++	public String language = detectDefaultLanguage();
+ 
+ 	public boolean showFramerate = true;
+ 	public boolean showCoords = true;
+@@ -66,6 +66,23 @@ public class GameSettings {
+ 	public boolean seenAck = false;
+ 	public boolean farlandsPatch = false;
+ 
++	private static String detectDefaultLanguage() {
++		try {
++			String var0 = net.lax1dude.eaglercraft.EagRuntime.getBrowserLanguage();
++			if(var0 != null) {
++				var0 = var0.toLowerCase();
++				if(var0.startsWith("zh")) {
++					if(var0.indexOf("tw") != -1 || var0.indexOf("hk") != -1 || var0.indexOf("mo") != -1 || var0.indexOf("hant") != -1) {
++						return "zh_TW";
++					}
++					return "zh_CN";
++				}
++			}
++		} catch(Throwable var1) {
++		}
++		return "en_US";
++	}
++
+ 	public GameSettings(Minecraft var1, VFile2 var2) {
+ 		this.mc = var1;
+ 		this.optionsFile = new VFile2(var2, "options.txt");
 diff --git a/src/game/java/net/minecraft/src/GuiIngame.java b/src/game/java/net/minecraft/src/GuiIngame.java
 index 88b828a..954ce35 100644
 --- a/src/game/java/net/minecraft/src/GuiIngame.java
@@ -3533,6 +3714,18 @@ index baa3c38..159c529 100644
  		super.drawScreen(var1, var2, var3);
  	}
  
+diff --git a/src/game/java/net/minecraft/src/GuiOptions.java b/src/game/java/net/minecraft/src/GuiOptions.java
+index 1c89140..954a0a9 100644
+--- a/src/game/java/net/minecraft/src/GuiOptions.java
++++ b/src/game/java/net/minecraft/src/GuiOptions.java
+@@ -52,7 +52,6 @@ public class GuiOptions extends GuiScreen {
+ 		
+ 		for (GuiButton extraOpt : extraOpts) {
+ 			GuiButton opt = new GuiSmallButton(extraOpt.id, this.width / 2 - 155 + var2 % 2 * 160, this.height / 6 + 24 * (var2 >> 1), extraOpt.displayString);
+-			if (extraOpt.id == 102) opt.enabled = false;
+ 			this.controlList.add(opt);
+ 			++var2;
+ 		}
 diff --git a/src/main/java/dev/colbster937/eaglercraft/EaglercraftVersion.java b/src/main/java/dev/colbster937/eaglercraft/EaglercraftVersion.java
 index 626961b..cb58047 100644
 --- a/src/main/java/dev/colbster937/eaglercraft/EaglercraftVersion.java
@@ -3549,3 +3742,46 @@ index 626961b..cb58047 100644
  	public static final String PROJECT_GITHUB = "https://github.com/EaglerPorts/1.2.5/";
  	public static final String PROJECT_AUTHOR = "Colbster937";
  	public static final String PROJECT_BRAND = "colbster";
+diff --git a/src/main/java/net/lax1dude/eaglercraft/EagRuntime.java b/src/main/java/net/lax1dude/eaglercraft/EagRuntime.java
+index be07b68..9a828c8 100644
+--- a/src/main/java/net/lax1dude/eaglercraft/EagRuntime.java
++++ b/src/main/java/net/lax1dude/eaglercraft/EagRuntime.java
+@@ -87,6 +87,10 @@ public class EagRuntime {
+ 		return userAgentString;
+ 	}
+ 
++	public static String getBrowserLanguage() {
++		return PlatformRuntime.getBrowserLanguage();
++	}
++
+ 	public static EnumPlatformOS getPlatformOS() {
+ 		return operatingSystem;
+ 	}
+diff --git a/src/teavm/java/net/lax1dude/eaglercraft/internal/PlatformRuntime.java b/src/teavm/java/net/lax1dude/eaglercraft/internal/PlatformRuntime.java
+index 884acc5..0ecdb2a 100644
+--- a/src/teavm/java/net/lax1dude/eaglercraft/internal/PlatformRuntime.java
++++ b/src/teavm/java/net/lax1dude/eaglercraft/internal/PlatformRuntime.java
+@@ -457,6 +457,9 @@ public class PlatformRuntime {
+ 	@JSBody(params = {}, script = "return navigator.userAgent||null;")
+ 	public static native String getUserAgentString();
+ 
++	@JSBody(params = {}, script = "try { return (typeof navigator !== \"undefined\" && navigator.language) ? (\"\" + navigator.language) : \"en_US\"; } catch(e) { return \"en_US\"; }")
++	public static native String getBrowserLanguage();
++
+ 	public static EnumPlatformOS getPlatformOS() {
+ 		return EnumPlatformOS.getFromUA(getUserAgentString());
+ 	}
+diff --git a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformRuntime.java b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformRuntime.java
+index 07cedd0..c670410 100644
+--- a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformRuntime.java
++++ b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformRuntime.java
+@@ -143,6 +143,9 @@ public class PlatformRuntime {
+ 	@JSBody(params = {}, script = "return navigator.userAgent||null;")
+ 	public static native String getUserAgentString();
+ 
++	@JSBody(params = {}, script = "try { return (typeof navigator !== \"undefined\" && navigator.language) ? (\"\" + navigator.language) : \"en_US\"; } catch(e) { return \"en_US\"; }")
++	public static native String getBrowserLanguage();
++
+ 	public static EnumPlatformOS getPlatformOS() {
+ 		return EnumPlatformOS.getFromUA(getUserAgentString());
+ 	}
